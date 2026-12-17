@@ -1,0 +1,29 @@
+# Byte-compiled / optimized
+__pycache__/
+*.py[cod]
+*.pyc
+
+# 中间产物 / 输出
+_output/
+output/
+_work/
+*.tmp.tif
+
+# 数据（大文件不入库）
+data/
+*.tif
+*.tiff
+*.img
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 环境
+.env
+*.egg-info/
