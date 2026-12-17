@@ -1,5 +1,5 @@
-# ============================================================
-# HydroNetOrder 配置
+﻿# ============================================================
+# TopoKit 配置
 # ============================================================
 # 分层结构：
 #   ★★★ params    — 核心参数（决定结果，必须确认）
@@ -34,8 +34,8 @@ params:
 # ----------------------------------------------------------
 paths:
   input_dem: "../data/dem/srtm30.tif"            # 输入 DEM（EPSG:4326 或已投影 UTM）
-  output_order: "../output/HydroNetOrder/strahler_order.tif"  # 最终：Strahler 分级栅格
-  work_dir: "../output/HydroNetOrder/_work"      # 中间过程文件夹
+  output_order: "../output/TopoKit/strahler_order.tif"  # 最终：Strahler 分级栅格
+  work_dir: "../output/TopoKit/_work"      # 中间过程文件夹
 
 # ----------------------------------------------------------
 # ★★★ steps — 步骤开关（控制是否执行）

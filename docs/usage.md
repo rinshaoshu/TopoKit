@@ -1,4 +1,4 @@
-# HydroNetOrder 使用指南
+﻿# TopoKit 使用指南
 
 > DEM → Strahler 分级河网栅格的端到端流水线。纯 Python + GDAL + SAGA，不依赖 QGIS Processing。
 
@@ -50,8 +50,8 @@
 | 键 | 默认 | 说明 |
 | --- | --- | --- |
 | `input_dem` | `../data/dem/srtm30.tif` | 输入 DEM（支持 EPSG:4326 或已投影 UTM） |
-| `output_order` | `../output/HydroNetOrder/strahler_order.tif` | 最终输出路径 |
-| `work_dir` | `../output/HydroNetOrder/_work` | 中间栅格目录 |
+| `output_order` | `../output/TopoKit/strahler_order.tif` | 最终输出路径 |
+| `work_dir` | `../output/TopoKit/_work` | 中间栅格目录 |
 
 ### ★★★ `steps` — 步骤开关
 
@@ -106,8 +106,8 @@ minslope: 0.1
 resolution_m: 30
 crs: "EPSG:32648"
 input_dem: "../data/dem/srtm30.tif"
-output_order: "../output/HydroNetOrder/strahler_order.tif"
-work_dir: "../output/HydroNetOrder/_work"
+output_order: "../output/TopoKit/strahler_order.tif"
+work_dir: "../output/TopoKit/_work"
 ```
 
 ## 流水线与插件对应
@@ -123,7 +123,7 @@ work_dir: "../output/HydroNetOrder/_work"
 ## Python API（前端/批处理调用）
 
 ```python
-from hydronetorder import Pipeline
+from topokit import Pipeline
 
 p = Pipeline("config.yaml")
 # 预览
@@ -141,7 +141,7 @@ print(ctx["results"]["strahler"]["histogram"])
 
 ### 加一步
 
-在 `hydronetorder/steps/` 加 `my_new_step.py`：
+在 `topokit/steps/` 加 `my_new_step.py`：
 
 ```python
 def run(ctx):
