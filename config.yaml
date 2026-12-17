@@ -1,0 +1,81 @@
+# ============================================================
+# HydroNetOrder 配置
+# ============================================================
+# 分层结构：
+#   ★★★ params    — 核心参数（决定结果，必须确认）
+#   ★★★ paths     — 输入/输出/过程目录
+#   ★★★ steps     — 步骤开关（true=运行，false=跳过）
+#   ★★  options    — 业务逻辑选择（backend / 算法变体）
+#   ★  env         — 外部工具路径（留空=自动查找）
+#   ★  defaults    — 其他算法默认值（一般不改）
+# ============================================================
+
+# ----------------------------------------------------------
+# ★★★ params — 核心参数
+# ----------------------------------------------------------
+params:
+  # 河网启动阈值：汇流像元数 > 此值才算河道
+  #   换算（@30 m，1像元=900 m²）：
+  #     220 ≈ 0.2 km²  |  1111 ≈ 1 km²  |  5500 ≈ 5 km²  |  11000 ≈ 10 km²
+  init_value: 1111
+
+  # 填洼最小坡度（度）—— 防止填平区平坦导致流向不确定
+  minslope: 0.1
+
+  # 目标分辨率（米）—— 投影重采样后像元大小
+  resolution_m: 30
+
+  # 目标投影 CRS —— 研究区所在的 UTM 带
+  #   常用: EPSG:32648 (UTM 48N, 汶川/天水/甘肃东南), EPSG:32650 (UTM 50N, 北京)
+  crs: "EPSG:32648"
+
+# ----------------------------------------------------------
+# ★★★ paths — 路径（支持绝对路径 或 相对于 run.py 的相对路径）
+# ----------------------------------------------------------
+paths:
+  input_dem: "../data/dem/srtm30.tif"            # 输入 DEM（EPSG:4326 或已投影 UTM）
+  output_order: "../output/HydroNetOrder/strahler_order.tif"  # 最终：Strahler 分级栅格
+  work_dir: "../output/HydroNetOrder/_work"      # 中间过程文件夹
+
+# ----------------------------------------------------------
+# ★★★ steps — 步骤开关（控制是否执行）
+# ----------------------------------------------------------
+# 若 false，对应步骤会跳过；若后续步骤依赖的中间文件不存在，会报错。
+steps:
+  warp: true        # 投影（auto_warp 为 true 且输入是 4326 时才实际执行）
+  fill: true
+  flow: true
+  channel: true
+  strahler: true
+
+# ----------------------------------------------------------
+# ★★ options — 业务逻辑 / backend 选择
+# ----------------------------------------------------------
+options:
+  strahler_backend: local   # local=自实现（默认，对 CHNLROUTE 分级）| saga=整幅 DEM 分级（口径不同，待实现）
+
+# ----------------------------------------------------------
+# ★ env — 外部工具路径（留空=自动从 C:\Program Files\QGIS 3* 查找）
+# ----------------------------------------------------------
+env:
+  saga_cmd: ""   # 例: "C:/Program Files/QGIS 3.44.15/apps/saga/saga_cmd.exe"
+  gdalwarp: ""   # 例: "C:/Program Files/QGIS 3.44.15/bin/gdalwarp.exe"
+
+# ----------------------------------------------------------
+# ★ defaults — 其他算法默认值（一般不改）
+# ----------------------------------------------------------
+defaults:
+  auto_warp: true          # 输入是 4326 则自动投影；已是 UTM 可设 false
+  resample_method: bilinear
+  nodata: -32768
+  dtype: Int16
+  init_method: 2           # 2 = Greater than（> 阈值）
+  minlen: 5                # 最短河段（像元）
+  flow_method: 0           # 0 = D8
+  flow_unit: 0             # 0 = 像元数
+  clean_work: false        # false=保留中间文件可追溯；true=跑完删 work_dir
+
+# ---------- 兼容平铺配置（旧版 config 可直接用，pkg 会自动识别） ----------
+# 如果使用平铺格式（不带 params/steps 等段），pkg 会 fallback 到扁平读取：
+#   init_value, minslope, resolution_m, crs, input_dem, output_order, work_dir,
+#   auto_warp, resample_method, nodata, dtype, minlen, saga_cmd, gdalwarp, clean_work
