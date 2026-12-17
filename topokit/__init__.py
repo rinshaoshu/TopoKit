@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
-"""HydroNetOrder — DEM Strahler 分级河网提取。
+﻿# -*- coding: utf-8 -*-
+"""TopoKit — DEM Strahler 分级河网提取。
 
 入口:
-    from hydronetorder import Pipeline
+    from topokit import Pipeline
     p = Pipeline("config.yaml")
     p.run()
 """

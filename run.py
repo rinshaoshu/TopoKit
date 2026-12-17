@@ -1,5 +1,5 @@
-# -*- coding: utf-8 -*-
-"""HydroNetOrder CLI 入口。
+﻿# -*- coding: utf-8 -*-
+"""TopoKit CLI 入口。
 
 用法:
     python run.py                         # 默认 config.yaml
@@ -14,12 +14,12 @@ import sys
 _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _HERE)
 
-from hydronetorder import Pipeline, STEP_ORDER  # noqa: E402
+from topokit import Pipeline, STEP_ORDER  # noqa: E402
 
 
 def main():
     ap = argparse.ArgumentParser(
-        description="HydroNetOrder — DEM Strahler 分级河网提取",
+        description="TopoKit — DEM Strahler 分级河网提取",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="可用步骤: " + ", ".join(STEP_ORDER))
     ap.add_argument("-c", "--config", default=os.path.join(_HERE, "config.yaml"),

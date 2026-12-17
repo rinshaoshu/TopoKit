@@ -1,5 +1,5 @@
-# -*- coding: utf-8 -*-
-"""pipeline — HydroNetOrder 执行器。
+﻿# -*- coding: utf-8 -*-
+"""pipeline — TopoKit 执行器。
 
 职责：
 1. 读取 config.yaml → 构造 ctx → 查找外部工具
@@ -31,7 +31,7 @@ class Pipeline:
     def dry_run(self):
         cfg = self.ctx["cfg"]
         print("=" * 60)
-        print("HydroNetOrder — 准备运行")
+        print("TopoKit — 准备运行")
         print("  config: %s" % self.config_path)
         print("  输入:   %s" % self.ctx["paths"]["input_dem"])
         print("  输出:   %s" % self.ctx["paths"]["output_order"])
