@@ -4,6 +4,7 @@
 Kahn 拓扑排序（上游→下游），逐像元按 Strahler 规则算级：
     无上游 = 1；否则取上游最大级别 m，若 m 出现 >=2 次则 m+1，否则 m。
 """
+import time
 import numpy as np
 from osgeo import gdal
 
@@ -22,8 +23,12 @@ def _read_route(path):
     return arr, ds
 
 
-def compute(route_arr):
-    """纯计算：输入 CHNLROUTE numpy array，返回 (order_array, info_dict)。"""
+def compute(route_arr, progress=None):
+    """纯计算：输入 CHNLROUTE numpy array，返回 (order_array, info_dict)。
+
+    progress — 可选的 Progress 实例（topokit.progress.Progress）。
+      传入时显示进度；None 时静默。strahler_core 不强制依赖 progress 模块。
+    """
     h, w = route_arr.shape
     cells = [(y, x) for y in range(h) for x in range(w)
              if route_arr[y, x] == route_arr[y, x] and int(route_arr[y, x]) in _OFFSETS]
@@ -31,6 +36,12 @@ def compute(route_arr):
     if not cells:
         raise RuntimeError("流向栅格中没有 1..8 的河网像元")
 
+    N = len(cells)
+
+    # ---- 阶段 1：构建 down / up ----
+    if progress is not None:
+        progress.set_label("Strahler 拓扑构建")
+        progress.reset(N)
     down = {}
     broken = 0
     for y, x in cells:
@@ -42,12 +53,18 @@ def compute(route_arr):
             down[(y, x)] = None
             if 0 <= ny < h and 0 <= nx < w:
                 broken += 1
+        if progress is not None:
+            progress.update()
 
     up = {c: [] for c in cells}
     for c, d in down.items():
         if d is not None:
             up[d].append(c)
 
+    # ---- 阶段 2：Kahn 拓扑排序 ----
+    if progress is not None:
+        progress.set_label("Strahler 分级排序")
+        progress.reset(N)
     indeg = {c: len(up[c]) for c in cells}
     order_map = {}
     queue = [c for c in cells if indeg[c] == 0]
@@ -66,9 +83,14 @@ def compute(route_arr):
             m = max(uo)
             order_map[d] = m + 1 if uo.count(m) >= 2 else m
             queue.append(d)
+        if progress is not None:
+            progress.update()
 
     if head != len(cells):
         raise RuntimeError("河网流向存在环（%d/%d 已处理）" % (head, len(cells)))
+
+    if progress is not None:
+        progress.finish()
 
     out = np.full((h, w), -9999, dtype=np.int16)
     for (y, x), o in order_map.items():
@@ -85,10 +107,10 @@ def compute(route_arr):
     }
 
 
-def run(route_tif, out_tif):
+def run(route_tif, out_tif, progress=None):
     """完整流程：读 CHNLROUTE → 算级 → 写 GeoTIFF。"""
     route_arr, ds = _read_route(route_tif)
-    out_arr, info = compute(route_arr)
+    out_arr, info = compute(route_arr, progress=progress)
 
     drv = gdal.GetDriverByName("GTiff")
     od = drv.Create(out_tif, ds.RasterXSize, ds.RasterYSize, 1, gdal.GDT_Int16,

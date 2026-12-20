@@ -9,6 +9,7 @@
 """
 import os
 from osgeo import gdal, ogr, osr
+from ..progress import Progress
 
 
 def _run_polygonize(ctx):
@@ -49,21 +50,22 @@ def _run_polygonize(ctx):
     field_idx = layer.GetLayerDefn().GetFieldIndex("strahler")
 
     # Polygonize: 相同级别、相邻的像元自动合并为一个 polygon
-    # mask = src_band 自身 — 但 GDAL 默认 NoData 不会被排除，
-    # 这里传 maskBand=None 然后在后处理里删 NoData 多边形
-    # 实际上 gdal.Polygonize 会把 NoData 值也当成有效值，所以后处理过滤
-    gdal.Polygonize(src_band, None, layer, field_idx, [], callback=None)
+    poly_cb = Progress.gdal_cb(total=nrows, label="矢量化 Polygonize", width=30)
+    gdal.Polygonize(src_band, None, layer, field_idx, [], callback=poly_cb)
 
-    # 过滤：删掉 strahler = nodata（-9999）的 polygon
-    layer.SetAttributeFilter("strahler <> %s" % int(nodata))
-    keep = [f for f in layer]
+    # 删除 NoData（-9999）polygon
+    total_f = layer.GetFeatureCount()
+    pb2 = Progress(total=total_f, label="清理 NoData polygon", width=30)
+    pb2.start()
+    to_delete = []
     layer.ResetReading()
-
-    # 清空旧 features，重写过滤后的
     for f in layer:
-        layer.DeleteFeature(f.GetFID())
-    for f in keep:
-        layer.CreateFeature(f)
+        if f.GetFieldAsInteger(field_idx) == int(nodata):
+            to_delete.append(f.GetFID())
+        pb2.update()
+    pb2.finish()
+    for fid in to_delete:
+        layer.DeleteFeature(fid)
 
     feat_count = layer.GetFeatureCount()
 

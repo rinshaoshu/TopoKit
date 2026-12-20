@@ -6,10 +6,14 @@ Backend 选择（config.yaml → options.strahler_backend）：
 - saga:   未来扩展。saga_cmd ta_channels 6，对整幅 DEM 分级（与阈值无关，口径不同）。
 """
 from .. import strahler_core
+from ..progress import Progress
 
 
 def _run_local(ctx):
-    info = strahler_core.run(ctx["paths"]["channel_route"], ctx["paths"]["output_order"])
+    pb = Progress(total=100, label="Strahler 分级", width=30)
+    info = strahler_core.run(ctx["paths"]["channel_route"],
+                             ctx["paths"]["output_order"],
+                             progress=pb)
     ctx["results"]["strahler"] = info
     return info
 

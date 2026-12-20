@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """TopoKit — DEM Strahler 分级河网提取。
 
 入口:

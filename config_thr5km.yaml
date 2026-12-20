@@ -1,0 +1,39 @@
+# TopoKit 配置 — 5 km² 阈值
+params:
+  init_value: 5556       # 5 km² @30m (5556 ≈ 5000000 / 900)
+  minslope: 0.1
+  resolution_m: 30
+  crs: "EPSG:32648"
+
+paths:
+  input_dem: "data/srtm30.tif"
+  output_order: "output/30m_5km/strahler_order.tif"
+  output_shp:  "output/30m_5km/strahler_order.shp"
+  work_dir: "output/30m_5km/_work"
+
+steps:
+  warp: true
+  fill: true
+  flow: true
+  channel: true
+  strahler: true
+  shp: true
+
+options:
+  strahler_backend: local
+  shp_backend: polygonize
+
+env:
+  saga_cmd: ""
+  gdalwarp: ""
+
+defaults:
+  auto_warp: true
+  resample_method: bilinear
+  nodata: -32768
+  dtype: Int16
+  init_method: 2
+  minlen: 5
+  flow_method: 0
+  flow_unit: 0
+  clean_work: false
