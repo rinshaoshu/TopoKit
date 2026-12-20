@@ -3,7 +3,7 @@
 
 每个 step 模块必须导出 run(ctx) 函数。
 """
-from . import warp, fill, flow, channel, strahler
+from . import warp, fill, flow, channel, strahler, shp
 
 STEP_MODULES = {
     "warp": warp,
@@ -11,4 +11,5 @@ STEP_MODULES = {
     "flow": flow,
     "channel": channel,
     "strahler": strahler,
+    "shp": shp,
 }

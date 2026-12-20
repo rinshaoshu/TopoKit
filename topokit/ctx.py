@@ -13,7 +13,7 @@ build() 会把分层版展平到 cfg 顶层，step 函数里 cfg["init_value"] �
 import os
 
 
-STEP_ORDER = ["warp", "fill", "flow", "channel", "strahler"]
+STEP_ORDER = ["warp", "fill", "flow", "channel", "strahler", "shp"]
 
 # 关键 key：从分层段展平到 cfg 顶层
 _CORE_KEYS = ("init_value", "minslope", "resolution_m", "crs")
@@ -37,7 +37,7 @@ def _flatten(cfg):
 
     # paths 段
     paths_sec = cfg.get("paths") or {}
-    for k in ("input_dem", "output_order", "work_dir"):
+    for k in ("input_dem", "output_order", "output_shp", "work_dir"):
         if k in paths_sec and k not in cfg:
             cfg[k] = paths_sec[k]
 
@@ -82,7 +82,7 @@ def build(config_path):
         cfg = yaml.safe_load(f)
     cfg = _flatten(cfg)
 
-    # 必填字段检查
+    # 必填字段检查（output_shp 可选，没配也能跑 shp 步骤）
     for k in ("input_dem", "output_order", "work_dir"):
         if k not in cfg:
             raise SystemExit("config.yaml 缺少必要字段: %s" % k)
@@ -90,15 +90,23 @@ def build(config_path):
         if k not in cfg:
             raise SystemExit("config.yaml 缺少核心参数 %s（params 段或顶层均可）" % k)
 
+    base_dir = os.path.dirname(os.path.abspath(config_path))
+    work_dir = _resolve(cfg["work_dir"], base_dir)
+    out_order = _resolve(cfg["output_order"], base_dir)
+    out_shp_cfg = cfg.get("output_shp")
+    out_shp = _resolve(out_shp_cfg, base_dir) if out_shp_cfg else os.path.join(
+        os.path.dirname(out_order), "strahler_order.shp")
+
     paths = {
         "input_dem": _resolve(cfg["input_dem"], base_dir),
-        "output_order": _resolve(cfg["output_order"], base_dir),
-        "work_dir": _resolve(cfg["work_dir"], base_dir),
-        "dem_utm": os.path.join(_resolve(cfg["work_dir"], base_dir), "dem_utm.tif"),
-        "dem_filled": os.path.join(_resolve(cfg["work_dir"], base_dir), "dem_filled.tif"),
-        "flow_acc": os.path.join(_resolve(cfg["work_dir"], base_dir), "flow_acc.tif"),
-        "channels": os.path.join(_resolve(cfg["work_dir"], base_dir), "channels.tif"),
-        "channel_route": os.path.join(_resolve(cfg["work_dir"], base_dir), "channel_route.tif"),
+        "output_order": out_order,
+        "output_shp": out_shp,
+        "work_dir": work_dir,
+        "dem_utm": os.path.join(work_dir, "dem_utm.tif"),
+        "dem_filled": os.path.join(work_dir, "dem_filled.tif"),
+        "flow_acc": os.path.join(work_dir, "flow_acc.tif"),
+        "channels": os.path.join(work_dir, "channels.tif"),
+        "channel_route": os.path.join(work_dir, "channel_route.tif"),
     }
 
     if not os.path.exists(paths["input_dem"]):

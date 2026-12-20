@@ -1,4 +1,4 @@
-﻿# ============================================================
+# ============================================================
 # TopoKit 配置
 # ============================================================
 # 分层结构：
@@ -33,9 +33,10 @@ params:
 # ★★★ paths — 路径（支持绝对路径 或 相对于 run.py 的相对路径）
 # ----------------------------------------------------------
 paths:
-  input_dem: "../data/dem/srtm30.tif"            # 输入 DEM（EPSG:4326 或已投影 UTM）
-  output_order: "../output/TopoKit/strahler_order.tif"  # 最终：Strahler 分级栅格
-  work_dir: "../output/TopoKit/_work"      # 中间过程文件夹
+  input_dem: "data/srtm30.tif"              # 输入 DEM（EPSG:4326 或已投影 UTM）
+  output_order: "output/TopoKit/strahler_order.tif"  # 最终：Strahler 分级栅格
+  output_shp:  "output/TopoKit/strahler_order.shp"   # 最终：Shapefile 矢量化
+  work_dir: "output/TopoKit/_work"          # 中间过程文件夹
 
 # ----------------------------------------------------------
 # ★★★ steps — 步骤开关（控制是否执行）
@@ -47,12 +48,14 @@ steps:
   flow: true
   channel: true
   strahler: true
+  shp: true          # Shapefile 矢量化（gdal.Polygonize）
 
 # ----------------------------------------------------------
 # ★★ options — 业务逻辑 / backend 选择
 # ----------------------------------------------------------
 options:
-  strahler_backend: local   # local=自实现（默认，对 CHNLROUTE 分级）| saga=整幅 DEM 分级（口径不同，待实现）
+  strahler_backend: local   # local=自实现（默认，对 CHNLROUTE 分级）| saga=待实现
+  shp_backend: polygonize   # polygonize=GDAL Polygonize（默认）| 待扩展
 
 # ----------------------------------------------------------
 # ★ env — 外部工具路径（留空=自动从 C:\Program Files\QGIS 3* 查找）
@@ -74,8 +77,3 @@ defaults:
   flow_method: 0           # 0 = D8
   flow_unit: 0             # 0 = 像元数
   clean_work: false        # false=保留中间文件可追溯；true=跑完删 work_dir
-
-# ---------- 兼容平铺配置（旧版 config 可直接用，pkg 会自动识别） ----------
-# 如果使用平铺格式（不带 params/steps 等段），pkg 会 fallback 到扁平读取：
-#   init_value, minslope, resolution_m, crs, input_dem, output_order, work_dir,
-#   auto_warp, resample_method, nodata, dtype, minlen, saga_cmd, gdalwarp, clean_work
