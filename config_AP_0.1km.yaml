@@ -1,0 +1,39 @@
+# TopoKit — AP_18884 12.5m UTM 48N, 0.1 km² 阈值
+params:
+  init_value: 640        # 0.1 km² @12.5m
+  minslope: 0.1
+  resolution_m: 12.5
+  crs: "EPSG:32648"
+
+paths:
+  input_dem: "data/AP_18884_FBD_F0610_RT1.dem.tif"
+  output_order: "output/12.5m_0.1km/strahler_order.tif"
+  output_shp:  "output/12.5m_0.1km/strahler_order.shp"
+  work_dir: "output/12.5m_0.1km/_work"
+
+steps:
+  warp: true
+  fill: true
+  flow: true
+  channel: true
+  strahler: true
+  shp: true
+
+options:
+  strahler_backend: local
+  shp_backend: polygonize
+
+env:
+  saga_cmd: ""
+  gdalwarp: ""
+
+defaults:
+  auto_warp: true
+  resample_method: bilinear
+  nodata: 0                  # ⚠ 此 DEM NoData=0.0
+  dtype: Int16
+  init_method: 2
+  minlen: 5
+  flow_method: 0
+  flow_unit: 0
+  clean_work: false
