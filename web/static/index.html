@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TopoKit — DEM 河网分级工具箱</title>
+<style>
+  :root {
+    --paper: #FAF6EE;
+    --ink: #3F3A33;
+    --ink-light: #8A8275;
+    --note: #FFF3C4;
+    --note-shadow: #E8D88A;
+    --card: #FFFFFF;
+    --line: #E3DCCB;
+    --ok: #7A9B6F;
+    --warn: #C9A45C;
+    --bad: #C0786B;
+    --blue: #7D9BB4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.6;
+    padding: 24px;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+
+  header { display: flex; align-items: baseline; gap: 14px; margin-bottom: 22px; }
+  header h1 { font-size: 28px; font-weight: 700; letter-spacing: 0.5px; }
+  header .sub { color: var(--ink-light); font-size: 13px; }
+
+  .layout { display: grid; grid-template-columns: 400px 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+  .note-card {
+    background: var(--note);
+    border-radius: 2px 2px 8px 2px;
+    box-shadow: 2px 3px 0 var(--note-shadow);
+    padding: 22px 24px 26px;
+    transform: rotate(-0.6deg);
+  }
+  .note-card h2 { font-size: 16px; margin-bottom: 14px; color: #6B5D3A; }
+
+  label { display: block; font-size: 12.5px; color: #6B5D3A; margin: 12px 0 4px; }
+  input[type=text], input[type=number] {
+    width: 100%; padding: 8px 10px; border: 1px solid #D8C98A; border-radius: 3px;
+    background: #FFFDF3; font-size: 14px; color: var(--ink); font-family: inherit;
+  }
+  input:focus { outline: 2px solid var(--warn); outline-offset: 1px; }
+  .hint { font-size: 11.5px; color: #9C8E5C; margin-top: 3px; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  button {
+    margin-top: 18px; width: 100%; padding: 11px; font-size: 15px; font-weight: 600;
+    background: var(--ink); color: var(--paper); border: none; border-radius: 4px;
+    cursor: pointer; font-family: inherit;
+  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 6px;
+    padding: 18px 20px; margin-bottom: 18px;
+  }
+  .panel h3 { font-size: 14px; color: var(--ink-light); font-weight: 600; margin-bottom: 12px; letter-spacing: 0.3px; }
+
+  .steps { display: flex; gap: 6px; flex-wrap: wrap; }
+  .step {
+    padding: 4px 12px; font-size: 12.5px; border-radius: 20px;
+    background: #F0EBDD; color: var(--ink-light);
+  }
+  .step.done { background: #DCE7D5; color: var(--ok); }
+  .step.now { background: var(--ink); color: var(--paper); }
+  .step.bad { background: #EFD9D4; color: var(--bad); }
+
+  pre.log {
+    background: #2E2A24; color: #D8D2C0; font-size: 12px; padding: 12px;
+    border-radius: 4px; max-height: 260px; overflow-y: auto; font-family: Consolas, monospace;
+    white-space: pre-wrap; word-break: break-all;
+  }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+  .stat { background: #F6F1E4; border-radius: 4px; padding: 8px 10px; text-align: center; }
+  .stat .v { font-size: 20px; font-weight: 700; }
+  .stat .k { font-size: 11px; color: var(--ink-light); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { color: var(--ink-light); font-weight: 600; font-size: 12px; }
+
+  .hist { display: flex; gap: 2px; align-items: flex-end; height: 40px; }
+  .hist div { background: var(--blue); opacity: 0.8; min-width: 8px; }
+  .empty { color: var(--ink-light); font-size: 13px; padding: 8px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>TopoKit</h1>
+    <span class="sub">DEM 地形分析 · Strahler 河网分级</span>
+  </header>
+
+  <div class="layout">
+    <!-- 左栏：参数便签 -->
+    <div class="note-card">
+      <h2>运行一次分析</h2>
+      <label>DEM 文件路径（GeoTIFF）</label>
+      <input type="text" id="input_dem" value="data/srtm30.tif">
+      <div class="hint">支持 EPSG:4326 或 UTM 投影坐标，自动重投影</div>
+
+      <div class="row">
+        <div>
+          <label>输出名称</label>
+          <input type="text" id="out_name" value="web_run">
+        </div>
+        <div>
+          <label>目标 CRS</label>
+          <input type="text" id="crs" value="EPSG:32648">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>河网阈值（像元）</label>
+          <input type="number" id="init_value" value="1111">
+          <div class="hint">30m 时 1111 ≈ 1 km²</div>
+        </div>
+        <div>
+          <label>分辨率（米）</label>
+          <input type="number" id="resolution_m" value="30">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>最小坡度（度）</label>
+          <input type="number" id="minslope" value="0.1" step="0.05">
+        </div>
+        <div>
+          <label>最小河长（像元）</label>
+          <input type="number" id="minlen" value="5">
+        </div>
+      </div>
+
+      <button id="run_btn" onclick="run()">开始运行</button>
+    </div>
+
+    <!-- 右栏：状态 + 日志 + 历史 -->
+    <div>
+      <div class="panel">
+        <h3>流水线状态</h3>
+        <div class="steps" id="steps"></div>
+        <div id="status_line" style="margin-top:10px; font-size:13px; color:var(--ink-light)"></div>
+      </div>
+
+      <div class="panel">
+        <h3>运行日志</h3>
+        <pre class="log" id="log">等待运行…</pre>
+        <div id="stats_box"></div>
+      </div>
+
+      <div class="panel">
+        <h3>历史实验（output/）</h3>
+        <table>
+          <thead><tr><th>名称</th><th>阈值</th><th>最高级</th><th>河网像元</th><th>耗时(s)</th></tr></thead>
+          <tbody id="hist_tbody"><tr><td colspan="5" class="empty">暂无</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STEP_LABEL = {warp:'投影', fill:'填洼', flow:'汇流', channel:'河网', strahler:'分级', shp:'矢量化'};
+
+function val(id) { return document.getElementById(id).value; }
+
+async function run() {
+  const btn = document.getElementById('run_btn');
+  btn.disabled = true;
+  btn.textContent = '运行中…';
+  const params = {
+    input_dem: val('input_dem'),
+    out_name: val('out_name'),
+    crs: val('crs'),
+    init_value: val('init_value'),
+    resolution_m: val('resolution_m'),
+    minslope: val('minslope'),
+    minlen: val('minlen'),
+  };
+  try {
+    const r = await fetch('/api/run', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(params)});
+    const j = await r.json();
+    if (!r.ok) { alert(j.error || '运行失败'); }
+  } catch(e) { alert('请求失败: ' + e); }
+}
+
+function renderSteps(status) {
+  const box = document.getElementById('steps');
+  box.innerHTML = '';
+  status.step_order.forEach(s => {
+    const el = document.createElement('span');
+    el.className = 'step';
+    el.textContent = STEP_LABEL[s] || s;
+    if (status.step_done.includes(s)) el.classList.add('done');
+    if (status.step_now === s) el.classList.add('now');
+    box.appendChild(el);
+  });
+  let line = status.running
+    ? '运行中，当前: ' + (STEP_LABEL[status.step_now] || status.step_now) + '（开始于 ' + status.started_at + '）'
+    : (status.error ? '出错: ' + status.error
+       : (status.finished_at ? '已完成（结束于 ' + status.finished_at + '）' : '空闲'));
+  document.getElementById('status_line').textContent = line;
+}
+
+function renderStats(stats) {
+  const box = document.getElementById('stats_box');
+  if (!stats || !stats.results) { box.innerHTML = ''; return; }
+  const sh = stats.results.strahler || {};
+  const dur = (stats.duration_s || {}).total;
+  const hist = sh.histogram || {};
+  const maxv = Math.max(...Object.values(hist), 1);
+  const bars = Object.keys(hist).sort((a,b)=>a-b).map(k =>
+    '<div style="height:' + Math.max(4, hist[k]/maxv*40) + 'px" title="' + k + '级: ' + hist[k] + '"></div>'
+  ).join('');
+  box.innerHTML = `
+    <div class="stats-grid">
+      <div class="stat"><div class="v">${sh.max_order ?? '—'}</div><div class="k">最高 Strahler 级</div></div>
+      <div class="stat"><div class="v">${(sh.channel_cells ?? 0).toLocaleString()}</div><div class="k">河网像元</div></div>
+      <div class="stat"><div class="v">${(sh.broken ?? 0)}</div><div class="k">下游截断</div></div>
+      <div class="stat"><div class="v">${dur ? dur.toFixed(1) : '—'}</div><div class="k">总耗时(s)</div></div>
+    </div>
+    <div style="margin-top:12px; font-size:12px; color:var(--ink-light)">分级像元直方图</div>
+    <div class="hist">${bars || ''}</div>`;
+}
+
+async function refresh() {
+  const r = await fetch('/api/status');
+  const s = await r.json();
+  renderSteps(s);
+  document.getElementById('log').textContent = (s.log_tail || []).join('\n') || '等待运行…';
+  renderStats(s.stats);
+  document.getElementById('run_btn').disabled = s.running;
+  document.getElementById('run_btn').textContent = s.running ? '运行中…' : '开始运行';
+
+  const ro = await fetch('/api/outputs');
+  const items = await ro.json();
+  document.getElementById('hist_tbody').innerHTML = items.length
+    ? items.map(it => `<tr>
+        <td>${it.name}</td>
+        <td>${it.init_value ?? '—'}</td>
+        <td>${it.max_order ?? '—'}</td>
+        <td>${(it.channel_cells ?? 0).toLocaleString()}</td>
+        <td>${it.duration_s ? it.duration_s.toFixed(1) : '—'}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="5" class="empty">暂无</td></tr>';
+}
+
+setInterval(refresh, 2000);
+refresh();
+</script>
+</body>
+</html>
